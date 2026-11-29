@@ -5,7 +5,7 @@
 
 use ciborium::value::{CanonicalValue, Value};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
-use serde::Serialize;
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 pub mod vectors;
@@ -20,14 +20,14 @@ pub const QR_HEADER: &[u8] = b"OFPAY1";
 pub const QR_TARGET_BYTES: usize = 600;
 pub const QR_HARD_CAP: usize = 800;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AllowanceMode {
     MultiSpend,
     SingleUse,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Allowance {
     #[serde(rename = "v")]
     pub schema_version: u16,
@@ -55,7 +55,7 @@ pub struct Allowance {
     pub mode: AllowanceMode,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Payment {
     #[serde(rename = "v")]
     pub schema_version: u16,
@@ -87,7 +87,7 @@ pub struct Payment {
     pub chain_context: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WalletIdQr {
     #[serde(rename = "v")]
     pub schema_version: u16,
@@ -101,7 +101,7 @@ pub struct WalletIdQr {
     pub expires_at: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Challenge {
     #[serde(rename = "v")]
     pub schema_version: u16,
@@ -312,4 +312,125 @@ pub fn encode_qr(
         return Err(EngineError::PayloadMalformed);
     }
     Ok(bytes)
+}
+
+/// A decoded OFPAY1 QR: both signed objects and their signatures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QrPayload {
+    pub payment: Payment,
+    pub payment_signature: [u8; 64],
+    pub allowance: Allowance,
+    pub allowance_signature: [u8; 64],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Verification {
+    pub tx_id: String,
+    pub allowance_hash: [u8; 32],
+}
+
+fn signature_from_bytes(bytes: &[u8]) -> Result<[u8; 64], EngineError> {
+    bytes.try_into().map_err(|_| EngineError::PayloadMalformed)
+}
+
+/// Decodes a domain-prefixed canonical object and rejects any non-canonical re-encoding.
+pub fn decode_signed<T: DeserializeOwned + Signable>(
+    bytes: &[u8],
+    domain: &str,
+) -> Result<T, EngineError> {
+    if !bytes.starts_with(domain.as_bytes()) {
+        return Err(EngineError::PayloadMalformed);
+    }
+    let body = &bytes[domain.len()..];
+    let mut value: Value =
+        ciborium::de::from_reader(&mut &body[..]).map_err(|_| EngineError::PayloadMalformed)?;
+    canonicalize(&mut value);
+    let decoded: T = value
+        .deserialized()
+        .map_err(|_| EngineError::PayloadMalformed)?;
+    if decoded.schema_version() != SCHEMA_VERSION {
+        return Err(EngineError::SchemaUnsupported);
+    }
+    if signing_bytes(&decoded)? != bytes {
+        return Err(EngineError::PayloadMalformed);
+    }
+    Ok(decoded)
+}
+
+pub fn decode_qr(bytes: &[u8]) -> Result<QrPayload, EngineError> {
+    if !bytes.starts_with(QR_HEADER) {
+        return Err(EngineError::PayloadMalformed);
+    }
+    let value: Value = ciborium::de::from_reader(&mut &bytes[QR_HEADER.len()..])
+        .map_err(|_| EngineError::PayloadMalformed)?;
+    let items = value.as_array().ok_or(EngineError::PayloadMalformed)?;
+    if items.len() != 4 {
+        return Err(EngineError::PayloadMalformed);
+    }
+    let payment_bytes = items[0].as_bytes().ok_or(EngineError::PayloadMalformed)?;
+    let payment_signature =
+        signature_from_bytes(items[1].as_bytes().ok_or(EngineError::PayloadMalformed)?)?;
+    let allowance_bytes = items[2].as_bytes().ok_or(EngineError::PayloadMalformed)?;
+    let allowance_signature =
+        signature_from_bytes(items[3].as_bytes().ok_or(EngineError::PayloadMalformed)?)?;
+    Ok(QrPayload {
+        payment: decode_signed(payment_bytes, PAYMENT_DOMAIN)?,
+        payment_signature,
+        allowance: decode_signed(allowance_bytes, ALLOWANCE_DOMAIN)?,
+        allowance_signature,
+    })
+}
+
+/// Offline verification performed by the recipient before showing LOCALLY_VERIFIED.
+/// `local_now` is advisory: the backend is the only authority for expiry.
+pub fn verify_qr(
+    qr: &QrPayload,
+    issuer_public: &[u8; 32],
+    sender_public: &[u8; 32],
+    local_now: i64,
+    chain_context: &str,
+) -> Result<Verification, EngineError> {
+    verify_with_public(issuer_public, &qr.allowance, &qr.allowance_signature)?;
+    verify_with_public(sender_public, &qr.payment, &qr.payment_signature)?;
+
+    let expected_key = key_id(sender_public).to_vec();
+    if qr.allowance.key_id != expected_key || qr.payment.sender_key_id != expected_key {
+        return Err(EngineError::AllowanceMismatch);
+    }
+    if qr.payment.sender_device_id != qr.allowance.device_id
+        || qr.payment.sender_wallet_id != qr.allowance.wallet_id
+        || qr.payment.allowance_id != qr.allowance.allowance_id
+        || qr.payment.allowance_nonce != qr.allowance.nonce
+    {
+        return Err(EngineError::AllowanceMismatch);
+    }
+    let hash = allowance_hash(&qr.allowance)?;
+    if qr.payment.allowance_hash != hash.to_vec() {
+        return Err(EngineError::AllowanceMismatch);
+    }
+    if qr.payment.amount_minor == 0
+        || qr.payment.amount_minor > qr.allowance.max_amount_minor
+        || qr.payment.currency != CURRENCY
+        || qr.allowance.currency != CURRENCY
+    {
+        return Err(EngineError::AmountInvalid);
+    }
+    if qr.payment.chain_context != chain_context {
+        return Err(EngineError::PayloadMalformed);
+    }
+    if local_now >= qr.payment.expires_at || local_now >= qr.allowance.expires_at {
+        return Err(EngineError::Expired);
+    }
+    Ok(Verification {
+        tx_id: tx_id(&qr.payment)?,
+        allowance_hash: hash,
+    })
+}
+
+/// Backend preflight check for a submitted transaction id (POST /transactions/verify).
+pub fn check_tx_id(payment: &Payment, submitted: &str) -> Result<(), EngineError> {
+    if tx_id(payment)? != submitted {
+        return Err(EngineError::TxIdMismatch);
+    }
+    Ok(())
 }
