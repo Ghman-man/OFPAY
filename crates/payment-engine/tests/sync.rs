@@ -75,6 +75,19 @@ fn identical_replay_returns_duplicate_and_different_payload_conflicts() {
 }
 
 #[test]
+fn duplicate_shortcut_still_requires_valid_signatures() {
+    let sample = sample();
+    let tx_id = payment_engine::tx_id(&sample.payment).unwrap();
+    let payload_hash = sha256(&signing_bytes(&sample.payment).unwrap());
+    let mut input = check(&sample, &tx_id, 1_700_000_000, 6, 0, Some(payload_hash));
+    input.sender_public = vectors::issuer_public();
+    assert_eq!(
+        evaluate_sync(&input),
+        SyncOutcome::Rejected(EngineError::SignatureInvalid)
+    );
+}
+
+#[test]
 fn conflicts_are_separate_from_terminal_rejections() {
     let sample = sample();
     let tx_id = payment_engine::tx_id(&sample.payment).unwrap();

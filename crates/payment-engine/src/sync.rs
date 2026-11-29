@@ -54,6 +54,19 @@ pub fn evaluate_sync(input: &SyncCheck<'_>) -> SyncOutcome {
         Err(err) => return SyncOutcome::Rejected(err),
     };
     let payload_hash = sha256(&canonical);
+
+    // Authenticate before revealing any stored status. `0` disables the advisory
+    // local-clock expiry check here; validate_payment below is the authority.
+    if let Err(err) = verify_qr(
+        &qr,
+        &input.issuer_public,
+        &input.sender_public,
+        0,
+        input.chain_context,
+    ) {
+        return classify(err);
+    }
+
     if let Some(prior) = input.prior_payload_hash {
         return if prior == payload_hash {
             // Replays return the stored status even if the payment has since expired.
@@ -63,15 +76,6 @@ pub fn evaluate_sync(input: &SyncCheck<'_>) -> SyncOutcome {
         };
     }
 
-    if let Err(err) = verify_qr(
-        &qr,
-        &input.issuer_public,
-        &input.sender_public,
-        input.server_now,
-        input.chain_context,
-    ) {
-        return classify(err);
-    }
     if let Err(err) = validate_payment(
         &qr.payment,
         &qr.allowance,
