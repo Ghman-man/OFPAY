@@ -88,6 +88,67 @@ fn negative_cases_map_to_api_codes() {
 }
 
 #[test]
+fn decoded_vector_qr_verifies_offline() {
+    let raw = std::fs::read_to_string("../../tests/vectors/v1/vectors.json").unwrap();
+    let json: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let hex = json["payment_qr"]["hex"].as_str().unwrap();
+    let qr = payment_engine::decode_qr(&hex::decode(hex).unwrap()).unwrap();
+    let verified = payment_engine::verify_qr(
+        &qr,
+        &vectors::issuer_public(),
+        &vectors::device_public(),
+        1_700_000_000,
+        "ofpay-devnet",
+    )
+    .unwrap();
+    assert_eq!(verified.tx_id, json["payment"]["tx_id"].as_str().unwrap());
+    assert_eq!(
+        payment_engine::check_tx_id(&qr.payment, &verified.tx_id),
+        Ok(())
+    );
+}
+
+#[test]
+fn offline_verification_rejects_tampering_and_wrong_context() {
+    let sample = vectors::sample();
+    let qr = payment_engine::decode_qr(&sample.qr).unwrap();
+
+    let wrong_issuer = payment_engine::verify_qr(
+        &qr,
+        &vectors::device_public(),
+        &vectors::device_public(),
+        1_700_000_000,
+        "ofpay-devnet",
+    )
+    .unwrap_err();
+    assert_eq!(wrong_issuer.api_code(), "SIGNATURE_INVALID");
+
+    let wrong_chain = payment_engine::verify_qr(
+        &qr,
+        &vectors::issuer_public(),
+        &vectors::device_public(),
+        1_700_000_000,
+        "another-network",
+    )
+    .unwrap_err();
+    assert_eq!(wrong_chain.api_code(), "PAYLOAD_MALFORMED");
+
+    let mut bytes = sample.qr.clone();
+    bytes[3] ^= 0xff; // break the OFPAY1 header
+    assert_eq!(
+        payment_engine::decode_qr(&bytes).unwrap_err().api_code(),
+        "PAYLOAD_MALFORMED"
+    );
+
+    assert_eq!(
+        payment_engine::check_tx_id(&qr.payment, "wrong-id")
+            .unwrap_err()
+            .api_code(),
+        "TX_ID_MISMATCH"
+    );
+}
+
+#[test]
 fn signatures_and_key_ids_are_stable() {
     let sample = vectors::sample();
     assert!(payment_engine::verify_with_public(
