@@ -33,9 +33,9 @@ class OfpayApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.fg),
         textTheme:
             GoogleFonts.interTextTheme(Theme.of(context).textTheme).apply(
-              bodyColor: AppColors.fg,
-              displayColor: AppColors.fg,
-            ),
+          bodyColor: AppColors.fg,
+          displayColor: AppColors.fg,
+        ),
       ),
       home: const WalletScreen(),
     );
