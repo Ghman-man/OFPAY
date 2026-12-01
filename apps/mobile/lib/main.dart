@@ -31,7 +31,9 @@ class OfpayApp extends StatelessWidget {
       theme: ThemeData(
         scaffoldBackgroundColor: AppColors.bgPage,
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.fg),
-        textTheme: GoogleFonts.interTextTheme(Theme.of(context).textTheme).apply(
+        textTheme: GoogleFonts.interTextTheme(
+          Theme.of(context).textTheme,
+        ).apply(
           bodyColor: AppColors.fg,
           displayColor: AppColors.fg,
         ),
