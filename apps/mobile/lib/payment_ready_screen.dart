@@ -10,16 +10,19 @@ class PaymentReadyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Payment ready", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: const Text("Payment ready",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        automaticallyImplyLeading: false, // Remove back button so they must click Done
+        automaticallyImplyLeading:
+            false, // Remove back button so they must click Done
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Text("Ask Ama to scan this code to receive GH₵ $amount.", style: const TextStyle(color: AppColors.muted)),
+            Text("Ask Ama to scan this code to receive GH₵ $amount.",
+                style: const TextStyle(color: AppColors.muted)),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(24),
@@ -37,7 +40,9 @@ class PaymentReadyScreen extends StatelessWidget {
                     foregroundColor: AppColors.fg,
                   ),
                   const SizedBox(height: 16),
-                  const Text("Only Ama's phone can accept this payment.", style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  const Text("Only Ama's phone can accept this payment.",
+                      style:
+                          TextStyle(fontSize: 12, color: AppColors.muted)),
                 ],
               ),
             ),

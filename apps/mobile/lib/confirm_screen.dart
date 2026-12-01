@@ -10,7 +10,8 @@ class ConfirmScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Confirm payment", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: const Text("Confirm payment",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.fg),
@@ -29,11 +30,16 @@ class ConfirmScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  const Text("You're paying", style: TextStyle(color: AppColors.muted)),
+                  const Text("You're paying",
+                      style: TextStyle(color: AppColors.muted)),
                   const SizedBox(height: 8),
-                  Text("GH₵ $amount", style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  Text("GH₵ $amount",
+                      style: const TextStyle(
+                          fontSize: 32, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  const Text("to Ama Asante", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const Text("to Ama Asante",
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 ],
               ),
             ),
@@ -50,8 +56,12 @@ class ConfirmScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("Receiver device", style: TextStyle(color: AppColors.muted)),
-                      Text("ama_7f3a…c91e", style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+                      Text("Receiver device",
+                          style: TextStyle(color: AppColors.muted)),
+                      Text("ama_7f3a…c91e",
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'monospace')),
                     ],
                   ),
                   Divider(color: AppColors.border, height: 24),
@@ -59,7 +69,8 @@ class ConfirmScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text("Fee", style: TextStyle(color: AppColors.muted)),
-                      Text("GH₵ 0.00", style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text("GH₵ 0.00",
+                          style: TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ],
@@ -72,7 +83,9 @@ class ConfirmScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => PaymentReadyScreen(amount: amount)),
+                    MaterialPageRoute(
+                        builder: (context) =>
+                            PaymentReadyScreen(amount: amount)),
                   );
                 },
                 style: ElevatedButton.styleFrom(

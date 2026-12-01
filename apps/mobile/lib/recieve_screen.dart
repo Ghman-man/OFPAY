@@ -9,7 +9,8 @@ class ReceiveScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Receive", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: const Text("Receive",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.fg),
@@ -18,7 +19,8 @@ class ReceiveScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            const Text("Ask the sender to scan this code.", style: TextStyle(color: AppColors.muted)),
+            const Text("Ask the sender to scan this code.",
+                style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(24),
@@ -36,19 +38,29 @@ class ReceiveScreen extends StatelessWidget {
                     foregroundColor: AppColors.fg,
                   ),
                   const SizedBox(height: 16),
-                  const Text("Ama Asante", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  const Text("ama_7f3a…c91e", style: TextStyle(color: AppColors.muted, fontSize: 12, fontFamily: 'monospace')),
+                  const Text("Ama Asante",
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const Text("ama_7f3a…c91e",
+                      style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                          fontFamily: 'monospace')),
                 ],
               ),
             ),
             const Spacer(),
-            const Text("After the sender confirms, scan their payment code.", style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            const Text("After the sender confirms, scan their payment code.",
+                style: TextStyle(color: AppColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {},
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.fg, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.fg,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16)),
                 child: const Text("Scan payment code"),
               ),
             ),
