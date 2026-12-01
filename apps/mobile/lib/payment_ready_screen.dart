@@ -34,15 +34,15 @@ class PaymentReadyScreen extends StatelessWidget {
               child: Column(
                 children: [
                   QrImageView(
-                    data: 'tx_91b2_signed_amount_$amount', // Mock signed payload
+                    data:
+                        'tx_91b2_signed_amount_$amount', // Mock signed payload
                     version: QrVersions.auto,
                     size: 220.0,
                     foregroundColor: AppColors.fg,
                   ),
                   const SizedBox(height: 16),
                   const Text("Only Ama's phone can accept this payment.",
-                      style:
-                          TextStyle(fontSize: 12, color: AppColors.muted)),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 ],
               ),
             ),

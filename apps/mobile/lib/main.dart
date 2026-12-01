@@ -31,7 +31,8 @@ class OfpayApp extends StatelessWidget {
       theme: ThemeData(
         scaffoldBackgroundColor: AppColors.bgPage,
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.fg),
-        textTheme: GoogleFonts.interTextTheme(Theme.of(context).textTheme).apply(
+        textTheme:
+            GoogleFonts.interTextTheme(Theme.of(context).textTheme).apply(
           bodyColor: AppColors.fg,
           displayColor: AppColors.fg,
         ),
@@ -57,7 +58,8 @@ class WalletScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text("Wallet", style: TextStyle(color: AppColors.muted)),
+                  const Text("Wallet",
+                      style: TextStyle(color: AppColors.muted)),
                   GestureDetector(
                     onTap: () {
                       Navigator.push(

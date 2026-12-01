@@ -61,8 +61,7 @@ class _PayScreenState extends State<PayScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   SizedBox(height: 8),
                   Text("Point your camera at the code on their phone.",
-                      style:
-                          TextStyle(color: AppColors.muted, fontSize: 12)),
+                      style: TextStyle(color: AppColors.muted, fontSize: 12)),
                 ],
               ),
             ),
